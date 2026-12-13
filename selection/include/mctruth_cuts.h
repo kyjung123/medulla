@@ -333,6 +333,29 @@ namespace mctruth
     REGISTER_CUT_SCOPE(RegistrationScope::MCTruth, has_proton, has_proton);
 
     /**
+     * @brief Cut on the signal phase space: leading pi+ and leading proton
+     * kinetic energies below upper limits.
+     * @details Uses the same definition as mctruth::leading_pion_ke and
+     * mctruth::leading_proton_ke (highest-KE primary with pdg 211 / 2212).
+     * A particle that is absent passes (KE = -1).
+     * @param params [pion KE max (MeV), proton KE max (MeV)].
+     */
+    template<typename T>
+    bool hadron_ke_below_max(const T & obj, std::vector<double> params={1000.0, 1000.0})
+    {
+        double pi_ke(-1.0), p_ke(-1.0);
+        for(const auto & p : obj.prim)
+        {
+            if(p.pdg == 211)
+                pi_ke = std::max(pi_ke, 1000. * (p.genE - (PION_MASS/1000.)));
+            else if(p.pdg == 2212)
+                p_ke = std::max(p_ke, 1000. * (p.genE - (PROTON_MASS/1000.)));
+        }
+        return pi_ke < params[0] && p_ke < params[1];
+    }
+    REGISTER_CUT_SCOPE(RegistrationScope::MCTruth, hadron_ke_below_max, hadron_ke_below_max);
+
+    /**
      * @brief Apply a cut for a maximum energy transfer
      * @details This function applies a cut to select interactions below
      * a maximum energy transfer (aka, omega or q0).This cut is on the

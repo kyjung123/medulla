@@ -1,10 +1,12 @@
 [input]
 path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys.root"
+#path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_recent_sys.root"
 #weights = "/pnfs/icarus/scratch/users/kyjung/nuSyst_ZEXPPCA/*.flat.root"
 #use_additional_hash = true
 
 [output]
 path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys_det.root"
+#path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_recent_sys_det.root"
 histogram_destination = 'variations/'
 
 # Seed the result with every object in merged_sys.root and add detector

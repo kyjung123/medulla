@@ -1,0 +1,172 @@
+[general]
+output = "trial"
+primfn = "default_primary_classification"
+pidfn = "default_pid"
+
+fsthresh = [
+    "@photon_threshold",
+    "@electron_threshold",
+    "@muon_threshold",
+    "@pion_threshold",
+    "@proton_threshold",
+]
+[parameters]
+photon_threshold = 25.0
+electron_threshold = 25.0
+muon_threshold = 143.425
+pion_threshold = 50.0
+proton_threshold = 50.0
+pion_ke_max = 1000.0    # signal phase space: leading pi+ KE < 1 GeV
+proton_ke_max = 1000.0  # signal phase space: leading proton KE < 1 GeV
+flash_low_t = -0.0
+flash_high_t = 9.6
+
+
+[[category]] # 0 : nu_mu CC, 1 mu-, 1 pi+, 1p, T_pi < 1 GeV, T_p < 1 GeV -- signal
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",         type = "true" },
+    { name = "is_neutrino_pdg",      type = "mctruth", parameters = [14] },
+    { name = "iscc",                 type = "mctruth" },
+    { name = "single_muon_minus",    type = "mctruth", parameters = ["@muon_threshold"] },
+    { name = "single_positive_pion", type = "mctruth", parameters = ["@pion_threshold"] },
+    { name = "single_proton",           type = "mctruth", parameters = ["@proton_threshold"] },
+    { name = "hadron_ke_below_max", type = "mctruth", parameters = ["@pion_ke_max", "@proton_ke_max"] },
+]
+
+[[category]] # 1 : nu_mu CC, 1 mu-, 1 pi+, not exactly one proton
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",         type = "true" },
+    { name = "is_neutrino_pdg",      type = "mctruth", parameters = [14] },
+    { name = "iscc",                 type = "mctruth" },
+    { name = "single_muon_minus",    type = "mctruth", parameters = ["@muon_threshold"] },
+    { name = "single_positive_pion", type = "mctruth", parameters = ["@pion_threshold"] },
+    { name = "!single_proton",          type = "mctruth", parameters = ["@proton_threshold"] },
+]
+
+[[category]] # 2 : nu_mu CC, 1 mu-, 1 pi-, any Np -- wrong-sign pion
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",         type = "true" },
+    { name = "is_neutrino_pdg",      type = "mctruth", parameters = [14] },
+    { name = "iscc",                 type = "mctruth" },
+    { name = "single_muon_minus",    type = "mctruth", parameters = ["@muon_threshold"] },
+    { name = "single_negative_pion", type = "mctruth", parameters = ["@pion_threshold"] },
+]
+
+[[category]] # 3 : nu_mu CC, 1 mu-, multiple charged pions, any Np
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",           type = "true" },
+    { name = "is_neutrino_pdg",        type = "mctruth", parameters = [14] },
+    { name = "iscc",                   type = "mctruth" },
+    { name = "single_muon_minus",      type = "mctruth", parameters = ["@muon_threshold"] },
+    { name = "multiple_charged_pions", type = "mctruth", parameters = ["@pion_threshold"] },
+]
+
+[[category]] # 4 : nu_mu CC, 1 mu-, zero charged pions, any Np
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",      type = "true" },
+    { name = "is_neutrino_pdg",   type = "mctruth", parameters = [14] },
+    { name = "iscc",              type = "mctruth" },
+    { name = "single_muon_minus", type = "mctruth", parameters = ["@muon_threshold"] },
+    { name = "no_charged_pions",  type = "mctruth", parameters = ["@pion_threshold"] },
+]
+
+[[category]] # 5 : Other in-FV nu_mu CC
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",    type = "true" },
+    { name = "is_neutrino_pdg", type = "mctruth", parameters = [14] },
+    { name = "iscc",            type = "mctruth" },
+]
+
+[[category]] # 6 : In-FV anti-nu_mu CC -- wrong-sign beam
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut",    type = "true" },
+    { name = "is_neutrino_pdg", type = "mctruth", parameters = [-14] },
+    { name = "iscc",            type = "mctruth" },
+]
+
+[[category]] # 7 : Other-flavor in-FV CC
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut", type = "true" },
+    { name = "iscc",         type = "mctruth" },
+]
+
+[[category]] # 8 : In-FV NC, all neutrino flavors and signs
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "fiducial_cut", type = "true" },
+    { name = "!iscc",        type = "mctruth" },
+]
+
+[[category]] # 9 : Out-of-FV neutrino
+cuts = [
+    { name = "neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+    { name = "!fiducial_cut", type = "true" },
+]
+
+[[category]] # 10 : Cosmic
+cuts = [
+    { name = "!neutrino",             type = "true" },
+#    { name = "neutrino_mc_truth",    type = "mctruth" },
+]
+
+[[sample]]
+name = "nominal"
+#path = "/pnfs/icarus/persistent/users/kyjung/nuSyst/nuSyst_ZEXPPCA/*.root"
+#path = "/pnfs/icarus/persistent/users/kyjung/nuSyst/nuSyst_ZEXPPCA/larcv_mc_20250908_042247_236269-455549e4-c8d2-4693-a9c7-2c521ab4fcda.flat.root"
+path_file = ["/pnfs/icarus/persistent/users/kyjung/nuSyst/nuSyst_ZEXPPCA/n_failed_events_0.list","/pnfs/icarus/persistent/users/kyjung/nuSyst/nuSyst_ZEXPPCA_det_CV/n_failed_event.list"]
+ismc = true
+disable = false
+add_systematics = false
+
+
+
+
+
+[[tree]]
+name = "selected"
+sim_only = false
+add_exposure = true
+mode = "reco"
+cut = [
+    { name = "neutrino",              type = "true" },
+]
+branch = [
+    { name = "primary_softmax",   type = "reco_particle", selector = "leading_muon"   },
+    { name = "secondary_softmax", type = "reco_particle", selector = "leading_muon"   },
+    { name = "muon_softmax",      type = "reco_particle", selector = "leading_muon"   },
+    { name = "pion_softmax",      type = "reco_particle", selector = "leading_muon"   },
+    { name = "proton_softmax",    type = "reco_particle", selector = "leading_muon"   },
+    { name = "mip_softmax",       type = "reco_particle", selector = "leading_muon"   },
+    { name = "hadron_softmax",    type = "reco_particle", selector = "leading_muon"   },
+
+    { name = "primary_softmax",   type = "reco_particle", selector = "leading_pion"   },
+    { name = "secondary_softmax", type = "reco_particle", selector = "leading_pion"   },
+    { name = "muon_softmax",      type = "reco_particle", selector = "leading_pion"   },
+    { name = "pion_softmax",      type = "reco_particle", selector = "leading_pion"   },
+    { name = "proton_softmax",    type = "reco_particle", selector = "leading_pion"   },
+    { name = "mip_softmax",       type = "reco_particle", selector = "leading_pion"   },
+    { name = "hadron_softmax",    type = "reco_particle", selector = "leading_pion"   },
+
+]
+
+
+
+

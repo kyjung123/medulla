@@ -173,6 +173,21 @@ struct MergeWriter {
   std::vector<double>      br_vals;
 
   double reco_had_cos_src=-9999, true_had_cos_src=-9999, reco_had_ke_src=-9999, true_had_ke_src=-9999;
+  // index into br_names/br_vals of the branch picked as "hadron" (-1: none).
+  // The picked branch is read once through br_vals (binding it a second time
+  // would steal the address from the per-particle output branch).
+  int reco_had_cos_idx=-1, true_had_cos_idx=-1, reco_had_ke_idx=-1, true_had_ke_idx=-1;
+  int br_index(const char* name) const {
+    if(!name) return -1;
+    for(size_t i=0;i<br_names.size();++i) if(br_names[i]==name) return (int)i;
+    return -1;
+  }
+  void fill_hadron_from_br_vals(){
+    reco_had_cos_src = reco_had_cos_idx>=0 ? br_vals[reco_had_cos_idx] : -9999;
+    true_had_cos_src = true_had_cos_idx>=0 ? br_vals[true_had_cos_idx] : -9999;
+    reco_had_ke_src  = reco_had_ke_idx >=0 ? br_vals[reco_had_ke_idx]  : -9999;
+    true_had_ke_src  = true_had_ke_idx >=0 ? br_vals[true_had_ke_idx]  : -9999;
+  }
   float ppfx_cv_weight=1.0;
 
   double reco_leading_hadron_cos_wrt_beam=-9999;
@@ -263,7 +278,7 @@ struct MergeWriter {
     return nullptr;
   }
 
-  void book_nominal_once(TTree* out_tree, TTree* first_in_tree){
+  void book_nominal_once(TTree* out_tree, const std::vector<std::string>& union_names){
     if(booked_nominal) return;
 
     std::unordered_set<std::string> skip = {
@@ -271,27 +286,17 @@ struct MergeWriter {
       "reco_cut_type","reco_is_nu","reco_is_data","true_category"
     };
 
-    if(use_pick_existing_hadron_branch){
-      skip.insert("reco_leading_pion_cos_wrt_beam");
-      skip.insert("reco_leading_proton_cos_wrt_beam");
-      skip.insert("true_leading_pion_cos_wrt_beam");
-      skip.insert("true_leading_proton_cos_wrt_beam");
-      skip.insert("reco_leading_pion_ke");
-      skip.insert("reco_leading_proton_ke");
-      skip.insert("true_leading_pion_ke");
-      skip.insert("true_leading_proton_ke");
-    }
+    // 2026-12-13: per-particle pion/proton branches are written too (needed by
+    // the true/reco pion & proton binnings); hadron branches are kept below.
 
     br_names.clear();
-    TObjArray* blist = first_in_tree->GetListOfBranches();
-    br_names.reserve(blist->GetEntries());
-    for(int i=0;i<blist->GetEntries();++i){
-      auto* b = (TBranch*)blist->At(i);
-      std::string name = b->GetName();
+    br_names.reserve(union_names.size());
+    for(const auto& name : union_names){
       if(skip.count(name)) continue;
       br_names.push_back(name);
     }
-    br_vals.assign(br_names.size(), 0.0);
+    // C: missing branches default to -9999 (out of every binning), not 0
+    br_vals.assign(br_names.size(), -9999.0);
 
     for(size_t i=0;i<br_names.size();++i){
       out_tree->Branch(br_names[i].c_str(), &br_vals[i]);
@@ -372,9 +377,13 @@ struct MergeWriter {
     }
 
     for(size_t i=0;i<br_names.size();++i){
-      br_vals[i] = 0.0;
+      br_vals[i] = -9999.0;
       if(in_tree->GetBranch(br_names[i].c_str())){
         in_tree->SetBranchAddress(br_names[i].c_str(), &br_vals[i]);
+      }
+      else{
+        std::cout << "  MISSING in " << in_tree->GetName() << ": "
+                  << br_names[i] << " -> -9999\n";
       }
     }
 
@@ -394,10 +403,14 @@ struct MergeWriter {
       const char* true_ke_br  = pick_existing(in_tree,
         "true_leading_pion_ke","true_leading_proton_ke");
 
-      if(reco_cos_br) in_tree->SetBranchAddress(reco_cos_br, &reco_had_cos_src);
-      if(true_cos_br) in_tree->SetBranchAddress(true_cos_br, &true_had_cos_src);
-      if(reco_ke_br)  in_tree->SetBranchAddress(reco_ke_br,  &reco_had_ke_src);
-      if(true_ke_br)  in_tree->SetBranchAddress(true_ke_br,  &true_had_ke_src);
+      reco_had_cos_idx = br_index(reco_cos_br);
+      true_had_cos_idx = br_index(true_cos_br);
+      reco_had_ke_idx  = br_index(reco_ke_br);
+      true_had_ke_idx  = br_index(true_ke_br);
+      std::cout << "  hadron <- reco cos: " << (reco_cos_br?reco_cos_br:"none")
+                << ", true cos: " << (true_cos_br?true_cos_br:"none")
+                << ", reco ke: "  << (reco_ke_br?reco_ke_br:"none")
+                << ", true ke: "  << (true_ke_br?true_ke_br:"none") << "\n";
     }
   }
 
@@ -699,6 +712,34 @@ static void merge_prefix_under_directory(
   const bool table_is_nu   = table.get_bool_field("is_nu");
   const bool table_is_data = table.get_bool_field("is_data");
 
+  // B: collect the union of nominal branch names over every tree that will be
+  // merged (same filters as the loop below), so a branch absent from the
+  // first tree is still booked.
+  std::vector<std::string> union_names;
+  {
+    std::unordered_set<std::string> seen;
+    TIter prekey(indir->GetListOfKeys());
+    TKey* pk;
+    while((pk=(TKey*)prekey())){
+      if(!TClass::GetClass(pk->GetClassName())->InheritsFrom(TTree::Class())) continue;
+      std::string tname = pk->GetName();
+      if(!starts_with(tname, prefix)) continue;
+      if(is_syst_tree_name(tname)) continue;
+      const bool nonm = is_nonmatched_tree(tname);
+      const bool incl_nonm = include_nonmatched &&
+        in_dir_path == "events/nominal" && !table_is_data && prefix == "selected";
+      if(nonm && !incl_nonm) continue;
+      if(!is_allowed_nominal_tree(tname, prefix)) continue;
+      TTree* t = (TTree*)indir->Get(tname.c_str());
+      if(!t) continue;
+      TObjArray* bl = t->GetListOfBranches();
+      for(int i=0;i<bl->GetEntries();++i){
+        std::string bn = ((TBranch*)bl->At(i))->GetName();
+        if(seen.insert(bn).second) union_names.push_back(bn);
+      }
+    }
+  }
+
   TIter nextkey(indir->GetListOfKeys());
   TKey* key;
   while((key=(TKey*)nextkey())){
@@ -746,7 +787,7 @@ static void merge_prefix_under_directory(
               << std::endl;
 
     if(!booked){
-      w.book_nominal_once(out_tree, in_tree);
+      w.book_nominal_once(out_tree, union_names);
       booked = true;
     }
 
@@ -826,6 +867,7 @@ static void merge_prefix_under_directory(
       }
 
       if(w.use_pick_existing_hadron_branch){
+        w.fill_hadron_from_br_vals();
         w.reco_leading_hadron_cos_wrt_beam = w.reco_had_cos_src;
         w.true_leading_hadron_cos_wrt_beam = w.true_had_cos_src;
         w.reco_leading_hadron_ke           = w.reco_had_ke_src;

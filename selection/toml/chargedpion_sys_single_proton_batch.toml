@@ -19,11 +19,13 @@ electron_threshold = 25.0
 muon_threshold = 143.425
 pion_threshold = 50.0
 proton_threshold = 50.0
+pion_ke_max = 1000.0    # signal phase space: leading pi+ KE < 1 GeV
+proton_ke_max = 1000.0  # signal phase space: leading proton KE < 1 GeV
 flash_low_t = -0.0
 flash_high_t = 9.6
 
 
-[[category]] # 0 : nu_mu CC, 1 mu-, 1 pi+, Np (N >= 1) -- signal
+[[category]] # 0 : nu_mu CC, 1 mu-, 1 pi+, 1p, T_pi < 1 GeV, T_p < 1 GeV -- signal
 cuts = [
     { name = "neutrino",             type = "true" },
 #    { name = "neutrino_mc_truth",    type = "mctruth" },
@@ -33,9 +35,10 @@ cuts = [
     { name = "single_muon_minus",    type = "mctruth", parameters = ["@muon_threshold"] },
     { name = "single_positive_pion", type = "mctruth", parameters = ["@pion_threshold"] },
     { name = "single_proton",           type = "mctruth", parameters = ["@proton_threshold"] },
+    { name = "hadron_ke_below_max", type = "mctruth", parameters = ["@pion_ke_max", "@proton_ke_max"] },
 ]
 
-[[category]] # 1 : nu_mu CC, 1 mu-, 1 pi+, zero protons
+[[category]] # 1 : nu_mu CC, 1 mu-, 1 pi+, not exactly one proton
 cuts = [
     { name = "neutrino",             type = "true" },
 #    { name = "neutrino_mc_truth",    type = "mctruth" },
@@ -564,6 +567,7 @@ branch = [
     { name = "end_z",             type = "both_particle", selector = "leading_proton" },
     { name = "ke",                type = "reco_particle", selector = "leading_proton" },
     { name = "leading_proton_ke", type = "mctruth" },
+    { name = "leading_pion_ke",   type = "mctruth" },
     { name = "length",            type = "both_particle", selector = "leading_proton" },
     { name = "dpT",               type = "both_particle", selector = "leading_proton" },
     { name = "polar_angle",       type = "both_particle", selector = "leading_proton" },
@@ -705,6 +709,7 @@ branch = [
     { name = "pz",             type = "both_particle", selector = "leading_pion" },
     { name = "ke",                type = "reco_particle", selector = "leading_pion" },
     { name = "leading_pion_ke",   type = "mctruth" },
+    { name = "leading_proton_ke", type = "mctruth" },
     { name = "length",            type = "both_particle", selector = "leading_pion" },
     { name = "polar_angle",       type = "both_particle", selector = "leading_pion" },
     { name = "azimuthal_angle",   type = "both_particle", selector = "leading_pion" },
@@ -903,6 +908,7 @@ cut = [
 { name = "single_muon_minus",    type = "mctruth", parameters = ["@muon_threshold"] },
 { name = "single_positive_pion", type = "mctruth", parameters = ["@pion_threshold"] },
 { name = "single_proton",           type = "mctruth", parameters = ["@proton_threshold"] },
+{ name = "hadron_ke_below_max", type = "mctruth", parameters = ["@pion_ke_max", "@proton_ke_max"] },
 ]
 branch = [
     # Interaction-level truth branches
