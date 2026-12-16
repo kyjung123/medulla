@@ -232,6 +232,75 @@ namespace mctruth
     REGISTER_VAR_SCOPE(RegistrationScope::MCTruth, opening_angle, opening_angle);
 
     /**
+     * @brief Cosine of the opening angle between the leading charged pion and
+     * the leading proton (GENIE primaries).
+     * @details MCTruth analogue of `vars::opening_angle_pion_proton`. It uses
+     * the same particles as `leading_pion_ke` and `leading_proton_ke`, so it is
+     * defined for every event with a primary charged pion and proton, even
+     * when SPINE has no matching true particle. The returned value is the
+     * cosine, not the angle in radians.
+     * @param obj the SRTrueInteraction to inspect.
+     * @return opening-angle cosine, or kNoMatchValue for a missing particle.
+     */
+    template<typename T>
+    double opening_angle_pion_proton(const T & obj)
+    {
+        const size_t pion_index = primary_index_by_energy(obj, 211);
+        const size_t proton_index = primary_index_by_energy(obj, 2212);
+        if(pion_index == kNoMatch || proton_index == kNoMatch)
+            return kNoMatchValue;
+
+        const auto & pi = obj.prim[pion_index];
+        const auto & pr = obj.prim[proton_index];
+        const double pion_magnitude = std::sqrt(
+            pi.genp.x * pi.genp.x + pi.genp.y * pi.genp.y + pi.genp.z * pi.genp.z);
+        const double proton_magnitude = std::sqrt(
+            pr.genp.x * pr.genp.x + pr.genp.y * pr.genp.y + pr.genp.z * pr.genp.z);
+        if(!(pion_magnitude > 0.0) || !std::isfinite(pion_magnitude) ||
+           !(proton_magnitude > 0.0) || !std::isfinite(proton_magnitude))
+            return kNoMatchValue;
+
+        const double cosine =
+            (pi.genp.x * pr.genp.x +
+             pi.genp.y * pr.genp.y +
+             pi.genp.z * pr.genp.z) / (pion_magnitude * proton_magnitude);
+        return std::clamp(cosine, -1.0, 1.0);
+    }
+    REGISTER_VAR_SCOPE(RegistrationScope::MCTruth,
+                       opening_angle_pion_proton, opening_angle_pion_proton);
+
+    /**
+     * @brief Invariant mass of the leading charged pion and leading proton
+     * (GENIE primaries) in MeV.
+     * @details MCTruth analogue of `vars::p_pi_invariant_mass`, using the same
+     * particles as `leading_pion_ke` and `leading_proton_ke`. Generator
+     * energies and momenta are in GeV and converted to MeV.
+     * @param obj the SRTrueInteraction to inspect.
+     * @return invariant mass in MeV, or kNoMatchValue for a missing particle.
+     */
+    template<typename T>
+    double p_pi_invariant_mass(const T & obj)
+    {
+        const size_t pion_index = primary_index_by_energy(obj, 211);
+        const size_t proton_index = primary_index_by_energy(obj, 2212);
+        if(pion_index == kNoMatch || proton_index == kNoMatch)
+            return kNoMatchValue;
+
+        const auto & pi = obj.prim[pion_index];
+        const auto & pr = obj.prim[proton_index];
+        const double e  = pi.genE + pr.genE;
+        const double px = pi.genp.x + pr.genp.x;
+        const double py = pi.genp.y + pr.genp.y;
+        const double pz = pi.genp.z + pr.genp.z;
+        const double m2 = e * e - (px * px + py * py + pz * pz);
+        if(!std::isfinite(m2))
+            return kNoMatchValue;
+        return 1000.0 * std::sqrt(std::max(m2, 0.0));
+    }
+    REGISTER_VAR_SCOPE(RegistrationScope::MCTruth,
+                       p_pi_invariant_mass, p_pi_invariant_mass);
+
+    /**
      * @brief Variable for the true neutrino energy.
      * @details This variable is intended to provide the true energy of the
      * parent neutrino that produced the interaction.
