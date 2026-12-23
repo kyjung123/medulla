@@ -1,9 +1,11 @@
 [input]
-path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys_det.root"
+#path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys_det.root"   # Np, before 2026-12-13
+path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_KE1GeV_recent_sys_det.root"   # 1p, T_pi,T_p < 1 GeV (2026-12-13)
 #path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_recent_sys_det.root"
 
 [output]
-path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys_det_gundam.root"
+#path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_proton_michel_recent_sys_det_gundam.root"   # Np, before 2026-12-13
+path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_KE1GeV_recent_sys_det_gundam_unmirror.root"   # 1p, T_pi,T_p < 1 GeV (2026-12-13)
 #path = "/exp/icarus/data/users/kyjung/NuMI_1pi1p/icarus_charged_pion_single_proton_michel_recent_sys_det_gundam.root"
 include_nonmatched = true
 

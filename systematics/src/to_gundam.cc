@@ -556,7 +556,14 @@ struct MergeWriter {
         Double_t w05 = 1.0 + 0.5*(w1 - 1.0);
 
         nsigmas = {-1.0, -0.5, 0.0, 0.5, 1.0};
-        weights = { w1,   w05,  1.0, w05,  w1};
+        // x > 0 is unchanged. For x < 0 the response is the opposite of x > 0
+        // instead of a mirror copy: w(x) = max(0, 1 + x (w1 - 1)), which gives
+        // max(0, 2 - w1) at x = -1 and max(0, 2 - w05) at x = -0.5.
+        // Use with GUNDAM dials that set useMirrorDial: false and
+        // lowSideQuarticPenalty.
+        weights = { std::max(0.0, 2.0 - w1),
+                    std::max(0.0, 2.0 - w05),
+                    1.0, w05, w1 };
       }
       else{
         if(p.xType=="double") copy_vecD(p.xD, nsigmas);
